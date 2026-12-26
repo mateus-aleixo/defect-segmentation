@@ -41,7 +41,7 @@ split; the test split is untouched until the table after this one):
 | `grid` @ 640 px | unfrozen | 60 | 1e-4 | **0.359** |
 
 Unfreezing the backbone is worth ~0.18 IoU on `metal_nut` and nothing that
-matters on `grid`. Roughly 1.6 s/epoch: the whole table is under 6 minutes of
+matters on `grid`. Roughly 1.6 s/epoch at 320 px: the whole table is about 7 minutes of
 compute, which is a fair description of how small this dataset is.
 
 ## Conformal calibration (α = 0.10), on the held-out test split
@@ -111,7 +111,7 @@ not stop the belt.
 
 **`metal_nut`: the guarantee is close to free on this side.** Buying the drop from a
 16.7% miss rate to 5.5% costs one false alarm in 22 clean parts, and the mask it
-draws on that one part covers 0.016% of the frame. A line running this model
+draws on that one part covers 0.35% of the frame. A line running this model
 auto-passes 21 of 22 good parts and catches 94.5% of defect pixels on bad ones. That
 is a system worth deploying, and until now the repo could not say so: it had measured
 only half of it.
@@ -289,7 +289,8 @@ Parity against torch on random inputs, max |Δ|:
 | `metal_nut` | 2.26e-06 | 493 KB |
 | `grid` | 3.70e-06 | 493 KB |
 
-Both under the 1e-4 gate. Inference path is onnxruntime only: no torch at serving
+The file is the graph alone. Its weights are in `model.onnx.data`, another 42 MB per category.
+Both are under the 1e-4 gate. Inference path is onnxruntime only: no torch at serving
 time, same pattern as [turbofan-rul](https://github.com/mateus-aleixo/turbofan-rul).
 
 ## Bugs this run found

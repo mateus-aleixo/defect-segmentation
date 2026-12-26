@@ -1,9 +1,9 @@
-"""Download MVTec AD (once, ~5.3 GB) and extract the two categories used here.
+"""Download MVTec AD (once, ~5.3 GB) and extract the five categories used here.
 
 Source: a full mirror of the original archive on Hugging Face. Officially the
 dataset lives at mvtec.com (form-gated); licence is CC BY-NC-SA 4.0 either way —
 non-commercial use, attribution, no redistribution. This script downloads to
-data/, extracts metal_nut/ and grid/, and leaves nothing in git.
+data/, extracts the five folders, and leaves nothing in git.
 
     python scripts/fetch_mvtec.py            # download + extract
     python scripts/fetch_mvtec.py --keep-zip # keep the archive afterwards
@@ -19,9 +19,9 @@ from urllib.request import Request, urlopen
 
 URL = ("https://huggingface.co/datasets/hdtech/mvtech_anomaly_detection/"
        "resolve/main/mvtech_anomaly_detection.zip")
-# Default pair, kept so an unflagged run reproduces the published results.
+# The published results use these five.
 # --categories takes any subset of the fifteen MVTec AD classes.
-CATEGORIES = ("metal_nut", "grid")
+CATEGORIES = ("metal_nut", "tile", "leather", "carpet", "grid")
 
 DATA = Path(__file__).parent.parent / "data"
 ZIP = DATA / "mvtec_ad.zip"

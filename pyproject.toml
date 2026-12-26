@@ -1,7 +1,7 @@
 [project]
 name = "conformal-seg"
 version = "0.1.0"
-description = "Industrial defect segmentation with conformal risk control: predicted masks provably miss at most alpha of true defect pixels."
+description = "Industrial defect segmentation with conformal risk control: predicted masks miss at most alpha of the defects on average."
 authors = [{ name = "Mateus Filipe Aleixo", email = "mateusfilipealeixo@gmail.com" }]
 readme = "README.md"
 license = { text = "MIT" }

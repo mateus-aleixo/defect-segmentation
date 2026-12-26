@@ -37,8 +37,8 @@ MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", 12 * 1024 * 1024))
 app = FastAPI(
     title="defect-segmentation",
     version=__version__,
-    description="Industrial defect segmentation whose masks provably miss at most "
-    "alpha of defect pixels, served as a pass/escalate decision.",
+    description="Industrial defect segmentation whose masks miss at most alpha of the "
+    "defects on average, served as a pass/escalate decision.",
 )
 
 

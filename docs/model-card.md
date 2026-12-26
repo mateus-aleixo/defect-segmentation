@@ -3,9 +3,8 @@
 ## What it is
 
 Binary defect-segmentation networks for five MVTec AD categories (`metal_nut`,
-`tile`, `leather`, `carpet` and `grid`), thresholded by conformal risk control so that the mask a caller
-receives provably misses at most α of the true defect pixels, in expectation,
-finite-sample and distribution-free. The served artifact is a pass/escalate
+`tile`, `leather`, `carpet` and `grid`), thresholded by conformal risk control so that the masks
+miss at most α of the defects on average. The served artifact is a pass/escalate
 decision rather than a mask.
 
 ## Intended use
@@ -22,8 +21,8 @@ be read as fit for anything. See Limitations.
 ## Training data
 
 [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) (Bergmann,
-Fauser, Sattlegger & Steger, CVPR 2019), categories `metal_nut` and `grid`,
-downloaded by `scripts/fetch_mvtec.py`. Licensed **CC BY-NC-SA 4.0**: research
+Fauser, Sattlegger & Steger, CVPR 2019), categories `metal_nut`, `tile`,
+`leather`, `carpet` and `grid`, downloaded by `scripts/fetch_mvtec.py`. Licensed **CC BY-NC-SA 4.0**: research
 and portfolio use, attribution required, redistribution not permitted, so no
 image is committed to this repository.
 
@@ -95,9 +94,13 @@ A conformal report alone would have called that system fine.
 
 - **The guarantee is one-sided by construction.** The loss counts what the mask
   *misses*, so a defect-free part contributes zero whatever the mask does.
-  Nothing in the conformal machinery constrains false alarms, and the threshold
-  it picks is lower than 0.5, which can only flag more. The defect-free control
-  split exists because the theory offers no warning here.
+  Nothing in the conformal machinery constrains false alarms. The defect-free
+  control split exists because the theory offers no warning here.
+- **The bound covers the mask, and the decision can still pass a defect.** Conformal
+  risk control bounds what the mask misses. The pass decision also needs 0.1% of the
+  frame flagged, so a small defect can still pass: 2 of 19 held-out `carpet` defects did.
+- **The calibration split also chose the checkpoint,** so the bound is approximate. The
+  test split was used for neither.
 - **Two losses are available and they bound different things.** `pixel` bounds
   the fraction of defect pixels missed; `instance` bounds the fraction of defect
   *instances* missed, counting an instance found when the mask covers at least
@@ -113,9 +116,9 @@ A conformal report alone would have called that system fine.
   0.020 on clean ones) and no escalation trigger separates them. The model has no
   discriminative signal on this category; 34 training images of a low-contrast
   texture is not enough. **Do not deploy the `grid` model for anything.**
-- **Small n.** 11 to 18 calibration images per category. The guarantee remains
-  valid, but the finite-sample correction is correspondingly loose and the
-  measured rates carry wide binomial intervals.
+- **Small n.** 11 to 18 calibration images per category. The finite-sample
+  correction is correspondingly loose and the measured rates carry wide binomial
+  intervals.
 - **Exchangeability is assumed within a category.** The re-split is random over
   one category's defect images under fixed capture conditions. Nothing supports
   transfer across categories, lighting, or cameras.
@@ -131,7 +134,7 @@ A conformal report alone would have called that system fine.
 
 The decision this model supports is "can this part ship without a human looking
 at it?" Getting that wrong in one direction ships a defect; in the other it
-stops a line. Conformal risk control bounds only the first, so the API returns
+stops a line. Conformal risk control addresses only the first, so the API returns
 α **and** the measured false-alarm rate on every response, and `GET /models`
 reports both before any image is sent.
 

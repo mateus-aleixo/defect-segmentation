@@ -47,7 +47,7 @@ PANELS = [
 
 
 def panel(ax, run: str, title: str, verdict: str) -> None:
-    calib = json.loads((ROOT / "runs" / run / "calibration.json").read_text())
+    calib = json.loads((ROOT / "runs" / run / "calibration_pixel.json").read_text())
     thr = calib["calibration"]["threshold"]
     alpha = calib["calibration"]["alpha"]
     risk_curve = calib["calibration"]["risk_curve"]

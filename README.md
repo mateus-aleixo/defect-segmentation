@@ -42,12 +42,12 @@ More in [docs/results.md](docs/results.md).
 
 ## Live API
 
-`https://6s8ozlsit4.execute-api.eu-west-1.amazonaws.com/models` lists both published
+`https://6s8ozlsit4.execute-api.eu-west-1.amazonaws.com/models` lists all five
 categories, including the one that doesn't work: `metal_nut` with a false-alarm rate of
-0.045 next to `grid` at 1.000. `POST /predict` returns pass or escalate for one image, with
+0.000 next to `grid` at 1.000. `POST /predict` returns pass or escalate for one image, with
 the threshold, the held-out miss rate and the false-alarm rate behind the decision. The
-first request after a quiet spell waits about 12 s for a cold start, warm requests take
-about 0.45 s, and the stage is throttled to 5 requests per second. A sample request is in
+first request after a quiet spell waits about 12 s. The first request for each category
+takes about 8 s, and later ones 1 to 2 s. The stage is throttled to 5 requests per second. A sample request is in
 [docs/deploy.md](docs/deploy.md).
 
 ## How it's built
@@ -67,8 +67,8 @@ about 0.45 s, and the stage is throttled to 5 requests per second. A sample requ
 
     uv sync --all-extras
     uv run pytest                             # synthetic fixtures, CPU, no downloads
-    uv run python scripts/fetch_mvtec.py      # about 5.3 GB once
+    uv run python scripts/fetch_mvtec.py      # about 5.3 GB once, all five categories
     uv run python -m conformal_seg.train --category metal_nut --unfreeze --lr 1e-4 --epochs 60
-    uv run python -m conformal_seg.calibrate --category metal_nut --alpha 0.1
+    uv run python -m conformal_seg.calibrate --category metal_nut --alpha 0.1 --loss instance
 
 MIT for the code. MVTec AD is CC BY-NC-SA 4.0 and isn't redistributed here.

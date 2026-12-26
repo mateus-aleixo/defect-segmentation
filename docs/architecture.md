@@ -59,10 +59,9 @@ as a base64 PNG for a human who wants to look.
 
 ## The two measurements, and why both ship
 
-Conformal risk control bounds one thing: the fraction of true defect pixels the
-mask misses. It is blind by construction to defect-free parts, which contain no
-defect pixels to miss, and it buys its miss rate by lowering the threshold, which
-can only flag more.
+Conformal risk control bounds one thing: the share of the defects the mask misses,
+counted in pixels or in instances. It is blind by construction to defect-free parts,
+which contain nothing to miss.
 
 So the pipeline measures both sides:
 

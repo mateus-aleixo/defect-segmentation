@@ -17,10 +17,12 @@ Live: `https://6s8ozlsit4.execute-api.eu-west-1.amazonaws.com`
 | CloudWatch logs | 5 GB ingest / month | ~0 |
 
 The stage is throttled to 5 req/s (burst 10) and a $5/month budget alarm emails at
-80%, so the worst case is capped twice over.
+80%. The throttle limits how fast the cost can grow and the alarm warns early. Neither
+stops spending.
 
-Measured: **cold start ~12 s, warm ~0.45 s**. Cold start is dominated by pulling a
-520 MB image and loading a MobileNetV3 graph into onnxruntime. The function runs at
+Measured: the first request after a quiet spell waits about 12 s, the first request for
+each category about 8 s, and later ones 1 to 2 s. The cold start is dominated by pulling
+a 520 MB image, and each category's network is loaded on its first request. The function runs at
 2048 MB, double rul's, because Lambda scales vCPU with memory and this service does
 real convolution rather than a 30x24 sensor window; more memory finishes sooner, so
 it is not more money.
@@ -42,8 +44,8 @@ building. The image therefore carries real networks while the repository stays s
 Rebuild the asset after retraining:
 
 ```bash
-python -m conformal_seg.registry --run metal_nut
-tar -czf registry.tar.gz models/metal_nut models/grid
+for c in metal_nut tile leather carpet grid; do python -m conformal_seg.registry --run $c; done
+tar -czf registry.tar.gz models/metal_nut models/tile models/leather models/carpet models/grid
 gh release upload registry-v1 registry.tar.gz --clobber
 ```
 
@@ -55,13 +57,15 @@ the first full apply:
 ```powershell
 cd infra
 terraform init
-terraform apply -target=aws_ecr_repository.api -var budget_email=YOU@example.com
+terraform apply "-target=aws_ecr_repository.api" -var budget_email=YOU@example.com
 
 $acct = aws sts get-caller-identity --query Account --output text
 $reg  = "$acct.dkr.ecr.eu-west-1.amazonaws.com"
 aws ecr get-login-password --region eu-west-1 | docker login --username AWS --password-stdin $reg
 
-python -m conformal_seg.registry --run metal_nut   # models/ must exist before build
+# models/ must exist before the build: take the published registry, or build your own (above)
+gh release download registry-v1 --repo mateus-aleixo/defect-segmentation --pattern registry.tar.gz --dir ..
+tar -xzf ../registry.tar.gz -C ..
 docker build -t "$reg/conformal-seg:latest" ..
 docker push "$reg/conformal-seg:latest"
 
@@ -79,12 +83,13 @@ gh variable set AWS_REGION   --body eu-west-1
 gh variable set API_ENDPOINT --body (terraform output -raw api_endpoint)
 ```
 
-After that every deploy is `git tag v0.2.0 && git push --tags`, or
+After that every deploy is `git tag vX.Y.Z && git push --tags`, or
 `gh workflow run deploy`.
 
 ## Verify
 
 ```bash
+API=https://6s8ozlsit4.execute-api.eu-west-1.amazonaws.com
 curl $API/health
 curl $API/models
 curl -X POST "$API/predict?category=metal_nut" -F image=@part.png
@@ -96,9 +101,10 @@ every prediction, which is a failed deploy that a health check alone calls green
 
 ## A request, locally
 
+The published image has the five networks inside:
+
 ```bash
-python -m conformal_seg.registry --run metal_nut   # build the registry first
-docker compose up --build
+docker run --rm -p 8000:8000 ghcr.io/mateus-aleixo/defect-segmentation
 curl -X POST "localhost:8000/predict?category=metal_nut" -F image=@part.png
 ```
 
@@ -106,21 +112,24 @@ curl -X POST "localhost:8000/predict?category=metal_nut" -F image=@part.png
 {
   "category": "metal_nut",
   "decision": "escalate",
-  "flagged_fraction": 0.073451,
+  "flagged_fraction": 0.010605,
   "min_area_frac": 0.001,
   "input_size": 320,
   "guarantee": {
     "alpha": 0.1,
-    "threshold": 0.13,
+    "loss": "instance",
+    "threshold": 0.29,
     "n_calibration": 18,
-    "held_out_fnr": 0.0551,
-    "false_alarm_rate": 0.0455
-  }
+    "held_out_fnr": 0.025,
+    "false_alarm_rate": 0.0
+  },
+  "mask_png": null
 }
 ```
 
 Add `&return_mask=true` to get the binary mask as a base64 PNG, or `&min_area_frac=...` to
-move the escalation trigger. Interactive docs are at `localhost:8000/docs`.
+move the escalation trigger. After your own training run, `docker compose up --build` serves
+what `python -m conformal_seg.registry` put in `models/`. Interactive docs are at `localhost:8000/docs`.
 
 ## Teardown
 
